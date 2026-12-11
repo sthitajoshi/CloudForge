@@ -4,6 +4,29 @@ CloudForge is a multi-environment cloud infrastructure platform: Terraform provi
 
 Built for **$0** — no AWS account, no credit card, no risk of a surprise bill. LocalStack emulates AWS locally, and `kind` stands in for EKS. The Terraform, policy-as-code, cost-estimation, and GitOps work is 100% real; only the cloud backend is swapped for a free local emulator during development.
 
+## Architecture Walkthrough (Video)
+
+[![CloudForge architecture walkthrough, 7 minutes](docs/media/architecture-walkthrough-thumbnail.png)](docs/media/architecture-walkthrough.mp4)
+
+A 7-minute narrated walkthrough of the whole platform, end to end: how a change leaves Git, how the pull-request gate (Checkov, policy self-test, Infracost) blocks risky infrastructure, how the app pipeline tests, scans and publishes the image, and how Argo CD pulls it into the cluster. Captions are burned in, so it works with the sound off.
+
+**[Watch the video](docs/media/architecture-walkthrough.mp4)** (MP4, 11 MB)
+
+| Time | Scene |
+|---|---|
+| 0:00 | What CloudForge is |
+| 0:32 | Everything starts in Git |
+| 0:55 | Infrastructure as code: modules and environments |
+| 1:46 | State, locking and LocalStack |
+| 2:23 | The pull-request gate |
+| 3:10 | Merge and apply |
+| 3:37 | The delivery pipeline |
+| 4:17 | Inside the cluster |
+| 5:00 | GitOps with Argo CD |
+| 5:40 | Autoscaling under load |
+| 6:11 | End to end |
+| 6:42 | Production path, and what is next |
+
 ## The Problem This Solves
 
 Most teams provision infrastructure by hand or with ad-hoc scripts, so `dev`, `staging`, and `prod` drift apart into environments that aren't actually the same. Nothing stops a risky change — a public S3 bucket, an overly broad IAM policy — from merging straight into production, because the only gate is a human reviewer who might miss it. Misconfigured cloud storage and IAM permissions are behind a large share of real-world data breaches. On the cost side, engineers routinely have no idea what a Terraform change will cost until the bill arrives.
@@ -90,7 +113,7 @@ Everything below has actually been applied and observed running, not just writte
 - **`app-ci.yml`** — test, build, Trivy scan failing on CRITICAL/HIGH, then GHCR push gated to `main`
 - **kind cluster** running Kubernetes 1.33 with **Calico**, because kind's default CNI accepts NetworkPolicy objects and enforces none of them
 - **Helm chart** deployed to three namespaces with per-environment values — dev/staging/prod run 1/2/3 replicas from one chart
-- **NetworkPolicies** — default-deny ingress plus one narrow allow, actually enforced
+- **NetworkPolicies** — default-deny ingress plus one narrow allow, on a CNI (Calico) that supports enforcement. A negative test proving blocked traffic is actually blocked has not been run yet
 - **HPA verified under load**: staging scaled 2 → 5 pods at 148% CPU against a 60% target, then back down. Evidence in [`docs/evidence/hpa-scaling.txt`](docs/evidence/hpa-scaling.txt)
 - **ArgoCD v3.5.2** installed in-cluster with App-of-Apps manifests for all three environments
 
@@ -146,7 +169,8 @@ cloudforge/
 │   └── apps/             (one Application per environment)
 ├── docs/
 │   ├── design-decisions.md  (why it is built this way)
-│   └── evidence/            (captured proof: autoscaling, etc.)
+│   ├── evidence/            (captured proof: autoscaling, etc.)
+│   └── media/               (architecture walkthrough video + thumbnail)
 ├── .github/
 │   └── workflows/
 │       ├── terraform-plan.yml   (plan + policy + cost, on PR)
